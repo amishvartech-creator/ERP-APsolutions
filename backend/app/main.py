@@ -8,6 +8,7 @@ from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
 
 from app.core.config import get_settings
+from app.core.database import check_database_connection
 from app.core.exceptions import (
     AppException,
     app_exception_handler,
@@ -73,6 +74,14 @@ def create_app() -> FastAPI:
             "version": settings.APP_VERSION,
             "environment": settings.APP_ENV,
         }
+
+    @api_v1_router.get("/health/ready", tags=["System"])
+    def api_readiness():
+        try:
+            db_status = check_database_connection()
+            return {"status": "ready", "database": db_status}
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail=f"Database unavailable: {exc}") from exc
 
     application.include_router(api_v1_router)
 
