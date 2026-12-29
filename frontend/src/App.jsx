@@ -1,60 +1,78 @@
 import { useEffect } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import AOS from 'aos';
-import { motion } from 'framer-motion';
-import { ShieldCheck, Layers, ArrowRight } from 'lucide-react';
 
-function SystemBootstrapPage() {
-  useEffect(() => {
-    AOS.init({ duration: 500, once: true });
-  }, []);
+import { useUiStore } from '@/store/uiStore';
+import { PermissionGuard, ProtectedRoute } from '@/routes/ProtectedRoute';
+import MainLayout from '@/components/layout/MainLayout';
+import { ERP_NAV_GROUPS } from '@/components/layout/navigationConfig';
 
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50/60 dark:from-slate-950 dark:via-slate-900 dark:to-navy-950 flex items-center justify-center p-6">
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35 }}
-        className="erp-card max-w-2xl w-full p-8 md:p-10"
-      >
-        <div className="flex items-center gap-3 mb-6">
-          <div className="erp-gradient-navy h-12 w-12 rounded-xl flex items-center justify-center text-white shadow-md">
-            <Layers className="h-6 w-6" />
-          </div>
-          <div>
-            <span className="text-xs font-semibold uppercase tracking-widest text-blue-700 dark:text-blue-400">
-              Enterprise Resource Planning SaaS
-            </span>
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-              ERP.APsolutions
-            </h1>
-          </div>
-        </div>
+import LoginPage from '@/pages/auth/LoginPage';
+import RegisterPage from '@/pages/auth/RegisterPage';
+import ForgotPasswordPage from '@/pages/auth/ForgotPasswordPage';
+import ResetPasswordPage from '@/pages/auth/ResetPasswordPage';
+import ProfilePage from '@/pages/auth/ProfilePage';
+import DashboardPage from '@/pages/dashboard/DashboardPage';
+import UsersRolesPage from '@/pages/settings/UsersRolesPage';
+import ModuleRouteFrame from '@/pages/common/ModuleRouteFrame';
 
-        <p className="text-slate-600 dark:text-slate-300 leading-relaxed mb-6">
-          Frontend workspace initialized with React, Vite, Tailwind CSS v4, React Router,
-          Zustand, TanStack Table, Recharts, Zod, and Framer Motion.
-        </p>
-
-        <div className="flex items-center justify-between rounded-xl bg-slate-50 dark:bg-slate-800/70 px-4 py-3 border border-slate-200/70 dark:border-slate-700">
-          <div className="flex items-center gap-2.5 text-sm font-medium text-emerald-700 dark:text-emerald-400">
-            <ShieldCheck className="h-5 w-5" />
-            <span>Step 3 Frontend Shell Verified</span>
-          </div>
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-navy-800 dark:text-blue-300">
-            Ready for API Integration <ArrowRight className="h-3.5 w-3.5" />
-          </span>
-        </div>
-      </motion.div>
-    </div>
-  );
-}
+const implementedPaths = new Set(['/dashboard', '/users-roles', '/profile']);
 
 export default function App() {
+  const initTheme = useUiStore((s) => s.initTheme);
+
+  useEffect(() => {
+    initTheme();
+    AOS.init({ duration: 500, once: true });
+  }, [initTheme]);
+
+  const moduleRoutes = ERP_NAV_GROUPS.flatMap((g) => g.items).filter(
+    (item) => !implementedPaths.has(item.path)
+  );
+
   return (
     <Routes>
-      <Route path="/" element={<SystemBootstrapPage />} />
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
+
+      <Route element={<ProtectedRoute />}>
+        <Route element={<MainLayout />}>
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route
+            path="/dashboard"
+            element={
+              <PermissionGuard module="dashboard" action="view">
+                <DashboardPage />
+              </PermissionGuard>
+            }
+          />
+          <Route
+            path="/users-roles"
+            element={
+              <PermissionGuard module="users" action="view">
+                <UsersRolesPage />
+              </PermissionGuard>
+            }
+          />
+          <Route path="/profile" element={<ProfilePage />} />
+
+          {moduleRoutes.map((item) => (
+            <Route
+              key={item.path}
+              path={item.path}
+              element={
+                <PermissionGuard module={item.module} action="view">
+                  <ModuleRouteFrame item={item} />
+                </PermissionGuard>
+              }
+            />
+          ))}
+        </Route>
+      </Route>
+
+      <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
   );
 }
