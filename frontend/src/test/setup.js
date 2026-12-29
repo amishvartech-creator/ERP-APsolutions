@@ -16,3 +16,11 @@ if (typeof window !== 'undefined' && typeof window.localStorage?.setItem !== 'fu
     configurable: true,
   });
 }
+
+if (typeof globalThis.ResizeObserver === 'undefined') {
+  globalThis.ResizeObserver = class ResizeObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+}
