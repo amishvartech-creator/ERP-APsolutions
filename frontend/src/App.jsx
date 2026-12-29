@@ -18,6 +18,8 @@ import CustomersPage from '@/pages/customers/CustomersPage';
 import SuppliersPage from '@/pages/suppliers/SuppliersPage';
 import ProductsPage from '@/pages/products/ProductsPage';
 import InventoryPage from '@/pages/inventory/InventoryPage';
+import PurchasesPage from '@/pages/purchases/PurchasesPage';
+import SalesPage from '@/pages/sales/SalesPage';
 import UsersRolesPage from '@/pages/settings/UsersRolesPage';
 import ModuleRouteFrame from '@/pages/common/ModuleRouteFrame';
 
@@ -28,6 +30,8 @@ const implementedPaths = new Set([
   '/suppliers',
   '/products',
   '/inventory',
+  '/purchases',
+  '/sales',
   '/users-roles',
   '/profile',
 ]);
@@ -99,6 +103,22 @@ export default function App() {
             element={
               <PermissionGuard module="inventory" action="view">
                 <InventoryPage />
+              </PermissionGuard>
+            }
+          />
+          <Route
+            path="/purchases"
+            element={
+              <PermissionGuard module="purchases" action="view">
+                <PurchasesPage />
+              </PermissionGuard>
+            }
+          />
+          <Route
+            path="/sales"
+            element={
+              <PermissionGuard module="sales" action="view">
+                <SalesPage />
               </PermissionGuard>
             }
           />

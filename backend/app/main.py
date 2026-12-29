@@ -22,6 +22,8 @@ from app.routers import customers as customers_router
 from app.routers import dashboard as dashboard_router
 from app.routers import inventory as inventory_router
 from app.routers import products as products_router
+from app.routers import purchases as purchases_router
+from app.routers import sales as sales_router
 from app.routers import suppliers as suppliers_router
 from app.routers import users as users_router
 
@@ -97,6 +99,8 @@ def create_app() -> FastAPI:
     api_v1_router.include_router(suppliers_router.router)
     api_v1_router.include_router(products_router.router)
     api_v1_router.include_router(inventory_router.router)
+    api_v1_router.include_router(purchases_router.router)
+    api_v1_router.include_router(sales_router.router)
     api_v1_router.include_router(users_router.users_router)
     api_v1_router.include_router(users_router.roles_router)
 
