@@ -491,14 +491,14 @@ def _report_accounting(db: Session, company_id: int, start_date: date, end_date:
             "account_code": r["code"],
             "account_name": r["name"],
             "account_type": r["account_type"],
-            "debit_balance": float(r["debit_balance"]),
-            "credit_balance": float(r["credit_balance"]),
+            "debit_balance": float(r["debit"]),
+            "credit_balance": float(r["credit"]),
         }
         for r in tb["rows"]
     ]
     by_type: dict[str, float] = {}
     for r in tb["rows"]:
-        val = float(r["debit_balance"]) + float(r["credit_balance"])
+        val = float(r["debit"]) + float(r["credit"])
         by_type[r["account_type"]] = round(by_type.get(r["account_type"], 0.0) + val, 2)
 
     bars = [{"label": k, "primary": v, "secondary": v} for k, v in by_type.items()]
