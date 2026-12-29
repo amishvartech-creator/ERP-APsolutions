@@ -24,11 +24,13 @@ from app.routers import dashboard as dashboard_router
 from app.routers import employees as employees_router
 from app.routers import expenses as expenses_router
 from app.routers import inventory as inventory_router
+from app.routers import notifications as notifications_router
 from app.routers import payroll as payroll_router
 from app.routers import products as products_router
 from app.routers import purchases as purchases_router
 from app.routers import reports as reports_router
 from app.routers import sales as sales_router
+from app.routers import settings as settings_router
 from app.routers import suppliers as suppliers_router
 from app.routers import users as users_router
 
@@ -111,6 +113,8 @@ def create_app() -> FastAPI:
     api_v1_router.include_router(employees_router.router)
     api_v1_router.include_router(payroll_router.router)
     api_v1_router.include_router(reports_router.router)
+    api_v1_router.include_router(notifications_router.router)
+    api_v1_router.include_router(settings_router.router)
     api_v1_router.include_router(users_router.users_router)
     api_v1_router.include_router(users_router.roles_router)
 

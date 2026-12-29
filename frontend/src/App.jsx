@@ -25,6 +25,8 @@ import ExpensesPage from '@/pages/expenses/ExpensesPage';
 import EmployeesPage from '@/pages/employees/EmployeesPage';
 import PayrollPage from '@/pages/payroll/PayrollPage';
 import ReportsPage from '@/pages/reports/ReportsPage';
+import NotificationsPage from '@/pages/notifications/NotificationsPage';
+import SettingsPage from '@/pages/settings/SettingsPage';
 import UsersRolesPage from '@/pages/settings/UsersRolesPage';
 import ModuleRouteFrame from '@/pages/common/ModuleRouteFrame';
 
@@ -42,6 +44,8 @@ const implementedPaths = new Set([
   '/employees',
   '/payroll',
   '/reports',
+  '/notifications',
+  '/settings',
   '/users-roles',
   '/profile',
 ]);
@@ -169,6 +173,22 @@ export default function App() {
             element={
               <PermissionGuard module="reports" action="view">
                 <ReportsPage />
+              </PermissionGuard>
+            }
+          />
+          <Route
+            path="/notifications"
+            element={
+              <PermissionGuard module="notifications" action="view">
+                <NotificationsPage />
+              </PermissionGuard>
+            }
+          />
+          <Route
+            path="/settings"
+            element={
+              <PermissionGuard module="settings" action="view">
+                <SettingsPage />
               </PermissionGuard>
             }
           />

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
@@ -16,6 +16,7 @@ import {
 
 import { QUICK_ACTIONS } from './navigationConfig';
 import { authService } from '@/services/authService';
+import { notificationService } from '@/services/systemService';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
 
@@ -37,6 +38,19 @@ export default function Topbar() {
   const [quickOpen, setQuickOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [unreadAlerts, setUnreadAlerts] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    if (!activeCompany?.id || !hasPermission('notifications', 'view')) return;
+    notificationService
+      .list({ is_read: false })
+      .then((res) => {
+        setUnreadCount(res?.unread_count || 0);
+        setUnreadAlerts((res?.items || []).slice(0, 5));
+      })
+      .catch(() => {});
+  }, [activeCompany?.id, hasPermission]);
 
   const visibleQuickActions = QUICK_ACTIONS.filter((a) => hasPermission(a.module, 'create'));
 
@@ -168,12 +182,16 @@ export default function Topbar() {
             className="relative rounded-xl p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
           >
             <Bell className="h-4 w-4" />
-            <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-blue-600" />
+            {unreadCount > 0 && (
+              <span className="absolute -right-0.5 -top-0.5 min-w-4 h-4 rounded-full bg-blue-600 px-1 text-[10px] font-bold text-white flex items-center justify-center">
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
+            )}
           </button>
           {notifOpen && (
-            <div className="absolute right-0 mt-2 w-72 erp-card p-3 shadow-xl z-40">
+            <div className="absolute right-0 mt-2 w-80 erp-card p-3 shadow-xl z-40">
               <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
-                <span className="text-xs font-bold">Notification Center</span>
+                <span className="text-xs font-bold">Notification Center ({unreadCount})</span>
                 <Link
                   to="/notifications"
                   onClick={() => setNotifOpen(false)}
@@ -182,9 +200,25 @@ export default function Topbar() {
                   View all
                 </Link>
               </div>
-              <p className="py-4 text-center text-xs text-slate-500">
-                All system alerts are up to date. Live stock and invoice alerts connect in Step 17.
-              </p>
+              {unreadAlerts.length === 0 ? (
+                <p className="py-4 text-center text-xs text-slate-500">
+                  No unread alerts. Everything is up to date.
+                </p>
+              ) : (
+                <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-60 overflow-y-auto">
+                  {unreadAlerts.map((n) => (
+                    <Link
+                      key={n.id}
+                      to="/notifications"
+                      onClick={() => setNotifOpen(false)}
+                      className="block py-2 hover:bg-slate-50 dark:hover:bg-slate-800/50 rounded-lg px-1.5"
+                    >
+                      <p className="text-xs font-semibold truncate">{n.title}</p>
+                      <p className="text-[11px] text-slate-500 truncate">{n.message}</p>
+                    </Link>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>
