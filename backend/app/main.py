@@ -1,0 +1,86 @@
+import uuid
+from contextlib import asynccontextmanager
+from fastapi import APIRouter, FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.util import get_remote_address
+
+from app.core.config import get_settings
+from app.core.exceptions import (
+    AppException,
+    app_exception_handler,
+    http_exception_handler,
+    validation_exception_handler,
+)
+from app.core.logging import configure_logging
+
+settings = get_settings()
+limiter = Limiter(key_func=get_remote_address, default_limits=[settings.RATE_LIMIT_DEFAULT])
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    configure_logging(debug=settings.DEBUG)
+    yield
+
+
+def create_app() -> FastAPI:
+    application = FastAPI(
+        title=f"{settings.APP_NAME} API",
+        version=settings.APP_VERSION,
+        description="Enterprise Resource Planning SaaS REST API (/api/v1)",
+        docs_url="/docs",
+        redoc_url="/redoc",
+        openapi_url="/openapi.json",
+        lifespan=lifespan,
+    )
+
+    application.state.limiter = limiter
+    application.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+    application.add_exception_handler(AppException, app_exception_handler)
+    application.add_exception_handler(HTTPException, http_exception_handler)
+    application.add_exception_handler(RequestValidationError, validation_exception_handler)
+
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.CORS_ORIGINS,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "X-Company-ID", "X-Request-ID"],
+    )
+
+    @application.middleware("http")
+    async def security_headers_and_request_id(request: Request, call_next):
+        request_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
+        request.state.request_id = request_id
+        response = await call_next(request)
+        response.headers["X-Request-ID"] = request_id
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        response.headers["X-XSS-Protection"] = "1; mode=block"
+        return response
+
+    api_v1_router = APIRouter(prefix=settings.API_V1_PREFIX)
+
+    @api_v1_router.get("/health", tags=["System"])
+    def api_health():
+        return {
+            "status": "ok",
+            "service": settings.APP_NAME,
+            "version": settings.APP_VERSION,
+            "environment": settings.APP_ENV,
+        }
+
+    application.include_router(api_v1_router)
+
+    @application.get("/health", tags=["System"])
+    def root_health():
+        return {"status": "ok", "service": settings.APP_NAME}
+
+    return application
+
+
+app = create_app()
