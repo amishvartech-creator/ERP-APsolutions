@@ -1,10 +1,32 @@
-from io import BytesIO
+import csv
+from io import BytesIO, StringIO
 from typing import Iterable, Sequence
 
 from fastapi.responses import StreamingResponse
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
+
+
+def build_csv_response(
+    *,
+    filename: str,
+    headers: Sequence[str],
+    rows: Iterable[Sequence],
+) -> StreamingResponse:
+    """Stream a UTF-8 CSV download from headers and row values."""
+    buf = StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(list(headers))
+    for row in rows:
+        writer.writerow([str(v) if v is not None else "" for v in row])
+
+    data = BytesIO(buf.getvalue().encode("utf-8-sig"))
+    return StreamingResponse(
+        data,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 def build_excel_response(

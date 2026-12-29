@@ -24,6 +24,7 @@ import AccountingPage from '@/pages/accounting/AccountingPage';
 import ExpensesPage from '@/pages/expenses/ExpensesPage';
 import EmployeesPage from '@/pages/employees/EmployeesPage';
 import PayrollPage from '@/pages/payroll/PayrollPage';
+import ReportsPage from '@/pages/reports/ReportsPage';
 import UsersRolesPage from '@/pages/settings/UsersRolesPage';
 import ModuleRouteFrame from '@/pages/common/ModuleRouteFrame';
 
@@ -40,6 +41,7 @@ const implementedPaths = new Set([
   '/expenses',
   '/employees',
   '/payroll',
+  '/reports',
   '/users-roles',
   '/profile',
 ]);
@@ -159,6 +161,14 @@ export default function App() {
             element={
               <PermissionGuard module="payroll" action="view">
                 <PayrollPage />
+              </PermissionGuard>
+            }
+          />
+          <Route
+            path="/reports"
+            element={
+              <PermissionGuard module="reports" action="view">
+                <ReportsPage />
               </PermissionGuard>
             }
           />

@@ -1,6 +1,6 @@
 from io import BytesIO
 from reportlab.lib import colors
-from reportlab.lib.pagesizes import A4
+from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
@@ -144,6 +144,77 @@ def generate_sales_invoice_pdf(
     return buffer.getvalue()
 
 
+def generate_report_pdf(
+    *,
+    company_name: str,
+    report_title: str,
+    period_label: str,
+    kpis: list[dict],
+    headers: list[str],
+    rows: list[list],
+) -> bytes:
+    """Render a landscape A4 BI/Analytics summary + table report PDF."""
+    buffer = BytesIO()
+    page_size = landscape(A4)
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=page_size,
+        rightMargin=28,
+        leftMargin=28,
+        topMargin=28,
+        bottomMargin=28,
+    )
+    styles = getSampleStyleSheet()
+    elements = []
+
+    elements.append(Paragraph(f"<b>{company_name}</b> — {report_title}", styles["Title"]))
+    elements.append(Paragraph(f"Period: {period_label}", styles["Normal"]))
+    elements.append(Spacer(1, 10))
+
+    if kpis:
+        kpi_headers = [str(k["label"]) for k in kpis[:6]]
+        kpi_vals = [str(k["value"]) for k in kpis[:6]]
+        col_w = 780 / max(1, len(kpi_headers))
+        kpi_table = Table([kpi_headers, kpi_vals], colWidths=[col_w] * len(kpi_headers))
+        kpi_table.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0f172a")),
+                    ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                    ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                    ("FONTNAME", (0, 1), (-1, 1), "Helvetica-Bold"),
+                    ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+                    ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+                    ("FONTSIZE", (0, 0), (-1, -1), 8.5),
+                    ("PADDING", (0, 0), (-1, -1), 6),
+                ]
+            )
+        )
+        elements.append(kpi_table)
+        elements.append(Spacer(1, 12))
+
+    table_data = [headers] + [[str(c) if c is not None else "" for c in r] for r in rows[:200]]
+    col_w = 780 / max(1, len(headers))
+    data_table = Table(table_data, colWidths=[col_w] * len(headers), repeatRows=1)
+    data_table.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1e3a8a")),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f8fafc")]),
+                ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#cbd5e1")),
+                ("FONTSIZE", (0, 0), (-1, -1), 7.5),
+                ("PADDING", (0, 0), (-1, -1), 4),
+            ]
+        )
+    )
+    elements.append(data_table)
+
+    doc.build(elements)
+    return buffer.getvalue()
+
+
 def generate_payslip_pdf(
     *,
     company_name: str,
@@ -279,6 +350,77 @@ def generate_payslip_pdf(
     elements.append(
         Paragraph("This is a system-generated payslip from ERP.APsolutions.", styles["Normal"])
     )
+
+    doc.build(elements)
+    return buffer.getvalue()
+
+
+def generate_report_pdf(
+    *,
+    company_name: str,
+    report_title: str,
+    period_label: str,
+    kpis: list[dict],
+    headers: list[str],
+    rows: list[list],
+) -> bytes:
+    """Render a landscape A4 BI/Analytics summary + table report PDF."""
+    buffer = BytesIO()
+    page_size = landscape(A4)
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=page_size,
+        rightMargin=28,
+        leftMargin=28,
+        topMargin=28,
+        bottomMargin=28,
+    )
+    styles = getSampleStyleSheet()
+    elements = []
+
+    elements.append(Paragraph(f"<b>{company_name}</b> — {report_title}", styles["Title"]))
+    elements.append(Paragraph(f"Period: {period_label}", styles["Normal"]))
+    elements.append(Spacer(1, 10))
+
+    if kpis:
+        kpi_headers = [str(k["label"]) for k in kpis[:6]]
+        kpi_vals = [str(k["value"]) for k in kpis[:6]]
+        col_w = 780 / max(1, len(kpi_headers))
+        kpi_table = Table([kpi_headers, kpi_vals], colWidths=[col_w] * len(kpi_headers))
+        kpi_table.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0f172a")),
+                    ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                    ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                    ("FONTNAME", (0, 1), (-1, 1), "Helvetica-Bold"),
+                    ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+                    ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+                    ("FONTSIZE", (0, 0), (-1, -1), 8.5),
+                    ("PADDING", (0, 0), (-1, -1), 6),
+                ]
+            )
+        )
+        elements.append(kpi_table)
+        elements.append(Spacer(1, 12))
+
+    table_data = [headers] + [[str(c) if c is not None else "" for c in r] for r in rows[:200]]
+    col_w = 780 / max(1, len(headers))
+    data_table = Table(table_data, colWidths=[col_w] * len(headers), repeatRows=1)
+    data_table.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1e3a8a")),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f8fafc")]),
+                ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#cbd5e1")),
+                ("FONTSIZE", (0, 0), (-1, -1), 7.5),
+                ("PADDING", (0, 0), (-1, -1), 4),
+            ]
+        )
+    )
+    elements.append(data_table)
 
     doc.build(elements)
     return buffer.getvalue()
