@@ -6,28 +6,28 @@ Reference: `https://ERP.APsolutions.in/`
 
 ## Technology Stack
 
-- **Frontend:** React, Vite, JavaScript (ES6+), Tailwind CSS v4, React Router DOM, Axios, React Hook Form, Zod, Zustand, TanStack Table, Recharts, Framer Motion, AOS, Lucide React, Day.js, React Hot Toast
-- **Backend:** Python 3.11+, FastAPI, Uvicorn, SQLAlchemy 2.x, Alembic, PyMySQL, Pydantic v2, PyJWT, Argon2 (`argon2-cffi`), SlowAPI, ReportLab, OpenPyXL
-- **Database:** MySQL 8+ (local XAMPP MariaDB 10.4+ compatible with `utf8mb4_unicode_ci`)
-- **Testing:** Pytest, HTTPX, Vitest, React Testing Library, Playwright
-- **CI/CD & Cloud:** GitHub Actions, Vercel (Frontend), Render/Railway (Backend), Managed Cloud MySQL
+- **Frontend:** React 19, Vite, JavaScript (ES6+), Tailwind CSS v4, React Router DOM, Axios, React Hook Form, Zod, Zustand, TanStack Table, Recharts, Framer Motion, AOS, Lucide React, Day.js, React Hot Toast
+- **Backend:** Python 3.11+, FastAPI, Uvicorn, SQLAlchemy 2.x, Alembic, PyMySQL, Pydantic v2, PyJWT, Argon2 (`argon2-cffi`), SlowAPI, ReportLab, OpenPyXL, `python-barcode`
+- **Database:** MySQL 8+ / MariaDB (`utf8mb4_unicode_ci`, 67 normalized relational tables)
+- **Testing & QA:** Pytest, HTTPX, Vitest, React Testing Library, Playwright
+- **CI/CD & Cloud:** GitHub Actions ([ci.yml](.github/workflows/ci.yml), [deploy.yml](.github/workflows/deploy.yml)), Vercel ([frontend/vercel.json](frontend/vercel.json)), Render ([render.yaml](render.yaml)) / Railway ([backend/Dockerfile](backend/Dockerfile)), Managed Cloud MySQL
 
-## Repository Structure
+## Key Implemented Modules
 
-```text
-ERP.APSolutions_Enterprise/
-├── .github/workflows/       # CI/CD workflows
-├── backend/                 # FastAPI modular backend, Alembic migrations, Pytest suite
-├── frontend/                # React + Vite + Tailwind CSS v4 SPA & Vitest suite
-├── docs/                    # Architecture, ER blueprint, API, and deployment guides
-├── .gitignore
-└── README.md
-```
+1. **Authentication & RBAC:** JWT access + refresh session rotation, Argon2id hashing, brute-force lockout, password reset, login activity logs, 10 roles & granular permissions (`view`, `create`, `edit`, `delete`, `approve`, `export`, `print`).
+2. **Real-Time SQL Dashboard:** 12 live KPIs, 7 date presets, monthly revenue/purchases/P&L series, department performance, top products, recent activity/transactions.
+3. **Master Modules:** Multi-company isolation, Customers (credit limits, ledgers, Excel export), Suppliers (terms, payables, ledgers), Products (categories, units, HSN/GST, Code128 SVG barcodes).
+4. **Multi-Warehouse Inventory:** Stock In/Out, Warehouse Transfers, Stock Adjustments, Weighted Average Cost (WAC), Batch & Expiry tracking, automated low-stock notifications.
+5. **Purchases & Sales (GST + PDF):** Purchase Requisition → PO → GRN → Purchase Bill → Return → Supplier Payment; Quotation → Sales Order → Delivery Challan → GST Invoice (PDF) → Sales Return → Customer Receipt.
+6. **Double-Entry Accounting:** Chart of Accounts, balanced Journal/Payment/Receipt/Contra Vouchers, reversals, General Ledger, Cash/Bank Books, Bank Reconciliation, Trial Balance, Profit & Loss, Balance Sheet, Cash Flow.
+7. **Expense Management:** Categories, approvals, receipt attachments (`PNG`/`JPEG`/`WebP`/`PDF`), recurring generation, GL expense & Input GST posting, trends.
+8. **HRM & Attendance Payroll:** Departments, Designations, Shifts, Employees, Attendance & Overtime, Leave approvals, Performance reviews, Salary Structures, Attendance/LOP-prorated Payroll runs, two-stage GL postings, ReportLab Salary Payslip PDFs.
+9. **BI Reports & Analytics:** 10 module reports (`sales`, `purchases`, `inventory`, `customers`, `suppliers`, `accounting`, `expenses`, `hr`, `payroll`, `profitability`) with Recharts Bar/Line/Area/Pie/Donut charts and `.xlsx`/`.csv`/`.pdf`/Print exports.
+10. **Notification Center & System Settings:** Live scanner across stock/overdue/payables/approvals, grouped Tax/Invoice/Currency/SMTP/Security settings, Financial Years, Company JSON Snapshot Backups, and Audit Logs.
 
 ## Quick Start (Local Development)
 
 ### 1. Database Setup
-Create the database in MySQL / MariaDB (`utf8mb4_unicode_ci`):
 ```sql
 CREATE DATABASE IF NOT EXISTS erp_apsolutions
   CHARACTER SET utf8mb4
@@ -42,8 +42,10 @@ python -m venv .venv
 pip install -r requirements.txt
 copy .env.example .env
 alembic upgrade head
+python -m app.core.seed
 uvicorn app.main:app --reload --port 8000
 ```
+Interactive API Swagger UI: `http://127.0.0.1:8000/docs`
 
 ### 3. Frontend Setup
 ```powershell
@@ -53,5 +55,19 @@ copy .env.example .env
 npm run dev
 ```
 
+## Running Tests
+
+```powershell
+# Backend (21 Pytest specs: auth, RBAC, accounting, trade, HR/payroll, BI reports, 12-step E2E, OpenAPI contracts)
+cd backend; .\.venv\Scripts\python.exe -m pytest -v
+
+# Frontend Unit & Component Suite (14 Vitest files / 19 tests)
+cd frontend; npm test
+
+# Frontend E2E Browser Suite (Playwright)
+cd frontend; npm run test:e2e
+```
+
 ## Documentation
 - [System Architecture & ER Blueprint](docs/ARCHITECTURE.md)
+- [Cloud Deployment & CI/CD Guide](docs/DEPLOYMENT.md)

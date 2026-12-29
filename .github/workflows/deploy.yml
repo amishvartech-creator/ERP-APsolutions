@@ -1,0 +1,58 @@
+name: ERP.APsolutions CD
+
+on:
+  workflow_run:
+    workflows: ["ERP.APsolutions CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy-frontend-vercel:
+    name: Deploy Frontend to Vercel
+    runs-on: ubuntu-latest
+    if: >-
+      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success') &&
+      vars.ENABLE_VERCEL_DEPLOY == 'true'
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install pinned Vercel CLI
+        run: npm install -g vercel@41
+
+      - name: Pull Vercel Production Environment
+        working-directory: frontend
+        run: vercel pull --yes --environment=production
+
+      - name: Build Production Output
+        working-directory: frontend
+        run: vercel build --prod
+
+      - name: Deploy Prebuilt Output to Production
+        working-directory: frontend
+        run: vercel deploy --prebuilt --prod
+
+  deploy-backend-hook:
+    name: Trigger Backend Production Deploy
+    runs-on: ubuntu-latest
+    if: >-
+      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success') &&
+      vars.ENABLE_BACKEND_DEPLOY == 'true'
+    steps:
+      - name: Trigger Render / Railway Deploy Hook
+        env:
+          HOOK_URL: ${{ secrets.BACKEND_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$HOOK_URL" ]; then
+            echo "BACKEND_DEPLOY_HOOK_URL secret not configured; skipping."
+            exit 0
+          fi
+          curl -fsSL -X POST "$HOOK_URL"

@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: erp-apsolutions-api
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health/ready
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: JWT_REFRESH_SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: '["https://erp-apsolutions.vercel.app","https://ERP.APsolutions.in"]'
+      - key: FIRST_SUPERADMIN_EMAIL
+        value: admin@apsolutions.in
+      - key: FIRST_SUPERADMIN_PASSWORD
+        sync: false

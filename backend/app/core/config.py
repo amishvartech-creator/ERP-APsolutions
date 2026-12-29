@@ -53,6 +53,13 @@ class Settings(BaseSettings):
     FIRST_SUPERADMIN_PASSWORD: str = "ChangeMe@123!"
     FIRST_COMPANY_NAME: str = "AP Solutions Pvt. Ltd."
 
+    @field_validator("DATABASE_URL", mode="before")
+    @classmethod
+    def normalize_database_url(cls, value):
+        if isinstance(value, str) and value.startswith("mysql://"):
+            return "mysql+pymysql://" + value[len("mysql://") :]
+        return value
+
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
     def parse_cors_origins(cls, value):

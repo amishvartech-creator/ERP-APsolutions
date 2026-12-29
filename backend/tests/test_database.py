@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.core.database import Base, check_database_connection, engine
 from app.main import app
 
@@ -10,6 +10,11 @@ def test_sqlalchemy_naming_conventions_configured():
     assert "fk" in Base.metadata.naming_convention
     assert "uq" in Base.metadata.naming_convention
     assert "ix" in Base.metadata.naming_convention
+
+
+def test_cloud_mysql_url_normalizes_to_pymysql_driver():
+    normalized = Settings.normalize_database_url("mysql://user:pass@cloud-mysql:3306/erp")
+    assert normalized == "mysql+pymysql://user:pass@cloud-mysql:3306/erp"
 
 
 def test_live_mysql_connection_and_readiness_endpoint():
