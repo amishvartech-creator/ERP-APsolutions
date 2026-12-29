@@ -16,6 +16,7 @@ from app.core.exceptions import (
 )
 from app.core.logging import configure_logging
 from app.core.rate_limit import limiter
+from app.routers import accounting as accounting_router
 from app.routers import auth as auth_router
 from app.routers import companies as companies_router
 from app.routers import customers as customers_router
@@ -101,6 +102,7 @@ def create_app() -> FastAPI:
     api_v1_router.include_router(inventory_router.router)
     api_v1_router.include_router(purchases_router.router)
     api_v1_router.include_router(sales_router.router)
+    api_v1_router.include_router(accounting_router.router)
     api_v1_router.include_router(users_router.users_router)
     api_v1_router.include_router(users_router.roles_router)
 
