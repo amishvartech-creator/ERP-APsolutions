@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 
 import { settingsService } from '@/services/systemService';
+import { authService } from '@/services/authService';
 import { extractErrorMessage } from '@/services/apiClient';
 import { useAuthStore } from '@/store/authStore';
 
@@ -32,7 +33,7 @@ const SETTING_TABS = [
 ];
 
 export default function SettingsPage() {
-  const { activeCompany, hasPermission } = useAuthStore();
+  const { activeCompany, setMeContext, hasPermission } = useAuthStore();
   const [tab, setTab] = useState('tax_gst');
   const [settings, setSettings] = useState(null);
   const [fys, setFys] = useState([]);
@@ -85,6 +86,9 @@ export default function SettingsPage() {
     try {
       const updated = await settingsService.saveGroup(group, settings[group]);
       setSettings((prev) => ({ ...prev, [group]: updated }));
+      if (group === 'currency' || group === 'invoice') {
+        authService.getMe().then(setMeContext).catch(() => {});
+      }
       toast.success(`Saved ${group.replace('_', ' ')} settings`);
     } catch (err) {
       toast.error(extractErrorMessage(err));
@@ -255,7 +259,7 @@ export default function SettingsPage() {
                     </td>
                     <td className="px-3 py-2.5 flex gap-1.5">
                       {!fy.is_current && !fy.is_closed && (
-                        <button type="button" onClick={async () => { await settingsService.activateFinancialYear(fy.id); loadData(); }} className="rounded-lg bg-blue-600 text-white px-2.5 py-1 text-[11px] font-semibold cursor-pointer">Set Active</button>
+                        <button type="button" onClick={async () => { await settingsService.activateFinancialYear(fy.id); authService.getMe().then(setMeContext).catch(() => {}); loadData(); }} className="rounded-lg bg-blue-600 text-white px-2.5 py-1 text-[11px] font-semibold cursor-pointer">Set Active</button>
                       )}
                       {!fy.is_current && !fy.is_closed && (
                         <button type="button" onClick={async () => { await settingsService.closeFinancialYear(fy.id); loadData(); }} className="rounded-lg border border-slate-300 dark:border-slate-700 px-2.5 py-1 text-[11px] font-semibold cursor-pointer">Close FY</button>

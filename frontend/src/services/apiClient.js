@@ -35,6 +35,9 @@ apiClient.interceptors.request.use(
     if (activeCompany?.id) {
       config.headers['X-Company-ID'] = String(activeCompany.id);
     }
+    if (config.data instanceof FormData) {
+      delete config.headers['Content-Type'];
+    }
     return config;
   },
   (error) => Promise.reject(error)

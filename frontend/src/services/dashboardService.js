@@ -10,4 +10,8 @@ export const dashboardService = {
     const { data } = await apiClient.get('/dashboard', { params });
     return data;
   },
+  async globalSearch(q) {
+    const { data } = await apiClient.get('/dashboard/search', { params: { q } });
+    return data;
+  },
 };

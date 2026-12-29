@@ -1,7 +1,7 @@
 import apiClient from './apiClient';
 
-export async function downloadAuthenticatedBlob(url, filename) {
-  const response = await apiClient.get(url, { responseType: 'blob' });
+export async function downloadAuthenticatedBlob(url, filename, params) {
+  const response = await apiClient.get(url, { params, responseType: 'blob' });
   const blobUrl = window.URL.createObjectURL(new Blob([response.data]));
   const link = document.createElement('a');
   link.href = blobUrl;

@@ -3,16 +3,17 @@ from decimal import Decimal
 from typing import Optional
 
 from fastapi import status
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import AppException
+from app.core.permissions import AuthContext
 from app.models.accounting import Account, Expense, ExpenseCategory, JournalEntry, JournalEntryLine
 from app.models.core import AuditLog, User
 from app.models.hr import Department, Employee, Payroll
 from app.models.inventory import Product, WarehouseStock
 from app.models.parties import Customer, Supplier
-from app.models.purchases import PurchaseInvoice
+from app.models.purchases import PurchaseInvoice, PurchaseOrder
 from app.models.sales import Invoice, InvoiceItem, Payment
 from app.schemas.dashboard import (
     DashboardKpis,
@@ -597,3 +598,90 @@ def get_dashboard_data(
         recent_transactions=recent_transactions,
         recent_activities=recent_activities,
     )
+
+
+def global_erp_search(db: Session, *, ctx: AuthContext, query: str) -> list[dict]:
+    """Search live company-isolated records across permitted ERP modules."""
+    q = query.strip()
+    if len(q) < 2:
+        return []
+    like = f"%{q}%"
+    results: list[dict] = []
+
+    if ctx.has_permission("customers", "view"):
+        for c in db.scalars(
+            select(Customer)
+            .where(
+                Customer.company_id == ctx.company_id,
+                Customer.deleted_at.is_(None),
+                or_(Customer.name.ilike(like), Customer.customer_code.ilike(like), Customer.mobile.ilike(like)),
+            )
+            .limit(4)
+        ).all():
+            results.append({"type": "Customer", "label": c.name, "subtitle": f"{c.customer_code} · {c.city or '-'}", "path": "/customers", "module": "customers"})
+
+    if ctx.has_permission("suppliers", "view"):
+        for s in db.scalars(
+            select(Supplier)
+            .where(
+                Supplier.company_id == ctx.company_id,
+                Supplier.deleted_at.is_(None),
+                or_(Supplier.name.ilike(like), Supplier.supplier_code.ilike(like)),
+            )
+            .limit(4)
+        ).all():
+            results.append({"type": "Supplier", "label": s.name, "subtitle": f"{s.supplier_code} · {s.payment_terms}", "path": "/suppliers", "module": "suppliers"})
+
+    if ctx.has_permission("products", "view"):
+        for p in db.scalars(
+            select(Product)
+            .where(
+                Product.company_id == ctx.company_id,
+                Product.deleted_at.is_(None),
+                or_(Product.name.ilike(like), Product.sku.ilike(like), Product.barcode.ilike(like)),
+            )
+            .limit(4)
+        ).all():
+            results.append({"type": "Product", "label": p.name, "subtitle": f"SKU {p.sku} · {p.selling_price}", "path": "/products", "module": "products"})
+
+    if ctx.has_permission("sales", "view"):
+        for inv in db.scalars(
+            select(Invoice)
+            .where(Invoice.company_id == ctx.company_id, Invoice.deleted_at.is_(None), Invoice.invoice_number.ilike(like))
+            .limit(4)
+        ).all():
+            results.append({"type": "Invoice", "label": inv.invoice_number, "subtitle": f"{inv.invoice_date} · Total {inv.grand_total}", "path": "/sales", "module": "sales"})
+
+    if ctx.has_permission("purchases", "view"):
+        for po in db.scalars(
+            select(PurchaseOrder)
+            .where(PurchaseOrder.company_id == ctx.company_id, PurchaseOrder.deleted_at.is_(None), PurchaseOrder.po_number.ilike(like))
+            .limit(4)
+        ).all():
+            results.append({"type": "Purchase Order", "label": po.po_number, "subtitle": f"{po.po_date} · Total {po.total_amount}", "path": "/purchases", "module": "purchases"})
+
+    if ctx.has_permission("employees", "view"):
+        for emp in db.scalars(
+            select(Employee)
+            .where(
+                Employee.company_id == ctx.company_id,
+                Employee.deleted_at.is_(None),
+                or_(Employee.full_name.ilike(like), Employee.employee_code.ilike(like)),
+            )
+            .limit(4)
+        ).all():
+            results.append({"type": "Employee", "label": emp.full_name, "subtitle": f"{emp.employee_code} · {emp.employment_status}", "path": "/employees", "module": "employees"})
+
+    if ctx.has_permission("expenses", "view"):
+        for exp in db.scalars(
+            select(Expense)
+            .where(
+                Expense.company_id == ctx.company_id,
+                Expense.deleted_at.is_(None),
+                or_(Expense.expense_number.ilike(like), Expense.vendor_name.ilike(like)),
+            )
+            .limit(4)
+        ).all():
+            results.append({"type": "Expense", "label": exp.expense_number, "subtitle": f"{exp.vendor_name or '-'} · {exp.total_amount}", "path": "/expenses", "module": "expenses"})
+
+    return results[:20]

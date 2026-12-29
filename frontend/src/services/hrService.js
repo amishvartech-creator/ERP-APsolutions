@@ -55,9 +55,9 @@ export const payrollService = {
     downloadAuthenticatedBlob(`/payroll/${id}/payslip`, `${payrollNumber || `payslip-${id}`}.pdf`),
   getReports: async (params) => (await apiClient.get('/payroll/reports', { params })).data,
   exportExcel: (params) => {
-    const q = new URLSearchParams(
+    const clean = Object.fromEntries(
       Object.entries(params || {}).filter(([, v]) => v !== undefined && v !== null && v !== '')
-    ).toString();
-    return downloadAuthenticatedBlob(`/payroll/export${q ? `?${q}` : ''}`, 'payroll_register.xlsx');
+    );
+    return downloadAuthenticatedBlob('/payroll/export', 'payroll_register.xlsx', clean);
   },
 };
