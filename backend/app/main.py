@@ -3,9 +3,8 @@ from contextlib import asynccontextmanager
 from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
-from slowapi.util import get_remote_address
 
 from app.core.config import get_settings
 from app.core.database import check_database_connection
@@ -16,9 +15,11 @@ from app.core.exceptions import (
     validation_exception_handler,
 )
 from app.core.logging import configure_logging
+from app.core.rate_limit import limiter
+from app.routers import auth as auth_router
+from app.routers import users as users_router
 
 settings = get_settings()
-limiter = Limiter(key_func=get_remote_address, default_limits=[settings.RATE_LIMIT_DEFAULT])
 
 
 @asynccontextmanager
@@ -82,6 +83,10 @@ def create_app() -> FastAPI:
             return {"status": "ready", "database": db_status}
         except Exception as exc:
             raise HTTPException(status_code=503, detail=f"Database unavailable: {exc}") from exc
+
+    api_v1_router.include_router(auth_router.router)
+    api_v1_router.include_router(users_router.users_router)
+    api_v1_router.include_router(users_router.roles_router)
 
     application.include_router(api_v1_router)
 
