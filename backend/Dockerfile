@@ -15,4 +15,4 @@ RUN mkdir -p uploads/avatars uploads/logos uploads/products uploads/expenses upl
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["sh", "-c", "i=0; until alembic upgrade head; do i=$((i+1)); if [ \"$i\" -ge 10 ]; then exit 1; fi; echo 'Waiting for MySQL...'; sleep 3; done && python -m app.core.seed && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

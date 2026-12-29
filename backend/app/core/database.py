@@ -59,6 +59,7 @@ def build_engine(database_url: Optional[str] = None):
     if url.startswith("sqlite"):
         connect_args["check_same_thread"] = False
     else:
+        connect_args["charset"] = "utf8mb4"
         engine_kwargs["pool_recycle"] = 1800
         engine_kwargs["pool_size"] = 10
         engine_kwargs["max_overflow"] = 20
