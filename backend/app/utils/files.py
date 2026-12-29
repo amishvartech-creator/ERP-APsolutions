@@ -19,24 +19,43 @@ def detect_image_extension(content: bytes) -> Optional[str]:
     return None
 
 
+def detect_document_extension(content: bytes) -> Optional[str]:
+    """Validate image or PDF file signature via magic bytes."""
+    img_ext = detect_image_extension(content)
+    if img_ext:
+        return img_ext
+    if content.startswith(b"%PDF-"):
+        return "pdf"
+    return None
+
+
 async def save_validated_image(file: UploadFile, subdir: str) -> str:
-    """Validate uploaded image size & magic bytes and return generated safe filename."""
+    return await _save_validated_upload(file, subdir, allow_pdf=False)
+
+
+async def save_validated_document(file: UploadFile, subdir: str) -> str:
+    return await _save_validated_upload(file, subdir, allow_pdf=True)
+
+
+async def _save_validated_upload(file: UploadFile, subdir: str, *, allow_pdf: bool) -> str:
+    """Validate uploaded file size & magic bytes and return generated safe filename."""
     settings = get_settings()
     max_bytes = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024
     raw_bytes = await file.read(max_bytes + 1)
     if len(raw_bytes) > max_bytes:
         raise AppException(
-            f"Image exceeds maximum size of {settings.MAX_UPLOAD_SIZE_MB} MB",
+            f"File exceeds maximum size of {settings.MAX_UPLOAD_SIZE_MB} MB",
             status_code=status.HTTP_413_CONTENT_TOO_LARGE,
             code="FILE_TOO_LARGE",
         )
 
-    ext = detect_image_extension(raw_bytes)
+    ext = detect_document_extension(raw_bytes) if allow_pdf else detect_image_extension(raw_bytes)
     if not ext:
+        allowed = "PNG, JPEG, WebP, or PDF" if allow_pdf else "PNG, JPEG, or WebP"
         raise AppException(
-            "Unsupported image file. Only valid PNG, JPEG, or WebP images are permitted.",
+            f"Unsupported file format. Only valid {allowed} files are permitted.",
             status_code=status.HTTP_400_BAD_REQUEST,
-            code="INVALID_IMAGE_FORMAT",
+            code="INVALID_FILE_FORMAT",
         )
 
     target_dir = Path(settings.UPLOAD_DIR) / subdir
