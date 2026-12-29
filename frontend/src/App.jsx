@@ -13,10 +13,22 @@ import ForgotPasswordPage from '@/pages/auth/ForgotPasswordPage';
 import ResetPasswordPage from '@/pages/auth/ResetPasswordPage';
 import ProfilePage from '@/pages/auth/ProfilePage';
 import DashboardPage from '@/pages/dashboard/DashboardPage';
+import CompaniesPage from '@/pages/settings/CompaniesPage';
+import CustomersPage from '@/pages/customers/CustomersPage';
+import SuppliersPage from '@/pages/suppliers/SuppliersPage';
+import ProductsPage from '@/pages/products/ProductsPage';
 import UsersRolesPage from '@/pages/settings/UsersRolesPage';
 import ModuleRouteFrame from '@/pages/common/ModuleRouteFrame';
 
-const implementedPaths = new Set(['/dashboard', '/users-roles', '/profile']);
+const implementedPaths = new Set([
+  '/dashboard',
+  '/companies',
+  '/customers',
+  '/suppliers',
+  '/products',
+  '/users-roles',
+  '/profile',
+]);
 
 export default function App() {
   const initTheme = useUiStore((s) => s.initTheme);
@@ -45,6 +57,38 @@ export default function App() {
             element={
               <PermissionGuard module="dashboard" action="view">
                 <DashboardPage />
+              </PermissionGuard>
+            }
+          />
+          <Route
+            path="/companies"
+            element={
+              <PermissionGuard module="companies" action="view">
+                <CompaniesPage />
+              </PermissionGuard>
+            }
+          />
+          <Route
+            path="/customers"
+            element={
+              <PermissionGuard module="customers" action="view">
+                <CustomersPage />
+              </PermissionGuard>
+            }
+          />
+          <Route
+            path="/suppliers"
+            element={
+              <PermissionGuard module="suppliers" action="view">
+                <SuppliersPage />
+              </PermissionGuard>
+            }
+          />
+          <Route
+            path="/products"
+            element={
+              <PermissionGuard module="products" action="view">
+                <ProductsPage />
               </PermissionGuard>
             }
           />

@@ -43,6 +43,7 @@ from app.services.auth_service import (
     reset_password_with_token,
     save_user_avatar,
 )
+from app.utils.files import resolve_safe_upload
 
 settings = get_settings()
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -187,12 +188,7 @@ async def upload_avatar(
 
 @router.get("/avatars/{filename}")
 def get_avatar(filename: str):
-    safe_name = Path(filename).name
-    target = (Path(settings.UPLOAD_DIR) / "avatars" / safe_name).resolve()
-    base_dir = (Path(settings.UPLOAD_DIR) / "avatars").resolve()
-    if not str(target).startswith(str(base_dir)) or not target.is_file():
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Avatar not found")
-    return FileResponse(target)
+    return FileResponse(resolve_safe_upload("avatars", filename))
 
 
 @router.get("/sessions", response_model=list[AuthSessionResponse])

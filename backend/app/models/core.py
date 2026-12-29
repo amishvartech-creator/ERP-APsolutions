@@ -47,7 +47,9 @@ class Company(Base, TimestampMixin, SoftDeleteMixin):
     invoice_prefix: Mapped[str] = mapped_column(String(16), default="INV", nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
-    financial_years: Mapped[list["FinancialYear"]] = relationship(back_populates="company")
+    financial_years: Mapped[list["FinancialYear"]] = relationship(
+        back_populates="company", cascade="all, delete-orphan", passive_deletes=True
+    )
 
 
 class FinancialYear(Base, TimestampMixin):

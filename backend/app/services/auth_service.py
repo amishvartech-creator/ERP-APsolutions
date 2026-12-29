@@ -1,7 +1,5 @@
 from datetime import timedelta
-from pathlib import Path
 from typing import Optional
-from uuid import uuid4
 
 import jwt
 from fastapi import UploadFile, status
@@ -40,6 +38,7 @@ from app.schemas.auth import (
     UserSummary,
 )
 from app.services.audit_service import record_audit_log
+from app.utils.files import save_validated_image
 
 MAX_FAILED_ATTEMPTS = 5
 LOCKOUT_MINUTES = 15
@@ -513,41 +512,9 @@ def change_user_password(
     db.commit()
 
 
-def _detect_image_extension(content: bytes) -> Optional[str]:
-    if content.startswith(b"\x89PNG\r\n\x1a\n"):
-        return "png"
-    if content.startswith(b"\xff\xd8\xff"):
-        return "jpg"
-    if len(content) >= 12 and content[:4] == b"RIFF" and content[8:12] == b"WEBP":
-        return "webp"
-    return None
-
-
 async def save_user_avatar(db: Session, user: User, file: UploadFile) -> str:
     settings = get_settings()
-    max_bytes = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024
-    raw_bytes = await file.read(max_bytes + 1)
-    if len(raw_bytes) > max_bytes:
-        raise AppException(
-            f"Avatar exceeds maximum size of {settings.MAX_UPLOAD_SIZE_MB} MB",
-            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
-            code="FILE_TOO_LARGE",
-        )
-
-    ext = _detect_image_extension(raw_bytes)
-    if not ext:
-        raise AppException(
-            "Unsupported image file. Only valid PNG, JPEG, or WebP images are permitted.",
-            status_code=status.HTTP_400_BAD_REQUEST,
-            code="INVALID_IMAGE_FORMAT",
-        )
-
-    avatar_dir = Path(settings.UPLOAD_DIR) / "avatars"
-    avatar_dir.mkdir(parents=True, exist_ok=True)
-    filename = f"{uuid4().hex}.{ext}"
-    target_path = avatar_dir / filename
-    target_path.write_bytes(raw_bytes)
-
+    filename = await save_validated_image(file, "avatars")
     avatar_url = f"{settings.API_V1_PREFIX}/auth/avatars/{filename}"
     user.avatar_url = avatar_url
     db.commit()
