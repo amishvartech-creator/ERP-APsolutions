@@ -52,6 +52,8 @@ def list_customers(
                 Customer.email.ilike(like),
                 Customer.mobile.ilike(like),
                 Customer.gst_number.ilike(like),
+                Customer.city.ilike(like),
+                Customer.state.ilike(like),
             )
         )
     if status_filter:

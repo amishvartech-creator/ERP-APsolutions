@@ -53,6 +53,8 @@ def list_suppliers(
                 Supplier.email.ilike(like),
                 Supplier.mobile.ilike(like),
                 Supplier.gst_number.ilike(like),
+                Supplier.city.ilike(like),
+                Supplier.state.ilike(like),
             )
         )
     if status_filter:

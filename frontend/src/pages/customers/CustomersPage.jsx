@@ -162,7 +162,10 @@ export default function CustomersPage() {
         cell: ({ row }) => (
           <div>
             <p className="font-semibold text-slate-900 dark:text-white">{row.original.name}</p>
-            <p className="text-xs text-slate-500">{row.original.contact_person || row.original.email || '—'}</p>
+            <p className="text-xs text-slate-500">
+              {row.original.contact_person || row.original.email || '—'}
+              {row.original.city ? ` • ${row.original.city}${row.original.state ? `, ${row.original.state}` : ''}` : ''}
+            </p>
           </div>
         ),
       },

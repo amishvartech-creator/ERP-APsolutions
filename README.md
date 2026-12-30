@@ -43,6 +43,11 @@ Run the repository launcher so **XAMPP MySQL**, **FastAPI (`127.0.0.1:8000`)**, 
 ```
 Logs and PID files are stored locally under `.local-run/` (gitignored).
 
+```powershell
+# Optional: Seed the full All-Gujarat dataset (26 customers, 16 suppliers, 24 products, 8 hubs, purchases, sales & billing)
+cd backend; .\.venv\Scripts\python.exe -m app.core.seed_gujarat
+```
+
 ### 1. Database Setup (Manual)
 ```sql
 CREATE DATABASE IF NOT EXISTS erp_apsolutions
