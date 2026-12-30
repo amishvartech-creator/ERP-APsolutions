@@ -27,7 +27,23 @@ Reference: `https://ERP.APsolutions.in/`
 
 ## Quick Start (Local Development)
 
-### 1. Database Setup
+### One-Command Local Launch (Windows — Recommended)
+Run the repository launcher so **XAMPP MySQL**, **FastAPI (`127.0.0.1:8000`)**, and **Vite (`localhost:5173`)** start as standalone local processes without tying up any editor or agent background tasks:
+
+```powershell
+# Double-click start-local.bat, or run in PowerShell:
+.\start-local.ps1
+
+# Start without opening a browser tab, or restart running local servers:
+.\start-local.ps1 -NoBrowser
+.\start-local.ps1 -Restart
+
+# Stop local FastAPI & Vite servers cleanly (double-click stop-local.bat or run):
+.\stop-local.ps1
+```
+Logs and PID files are stored locally under `.local-run/` (gitignored).
+
+### 1. Database Setup (Manual)
 ```sql
 CREATE DATABASE IF NOT EXISTS erp_apsolutions
   CHARACTER SET utf8mb4

@@ -48,6 +48,7 @@ backend/backups/*
 !backend/backups/.gitkeep
 *.log
 logs/
+.local-run/
 
 # Playwright & E2E
 test-results/
